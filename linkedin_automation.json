@@ -1,0 +1,696 @@
+{
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "triggerAtHour": 9
+                        }
+                    ]
+                }
+            },
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.2,
+            "position": [
+                0,
+                0
+            ],
+            "id": "894c161f-e50e-42af-bc93-d285175e67af",
+            "name": "Schedule Trigger"
+        },
+        {
+            "parameters": {
+                "documentId": {
+                    "__rl": true,
+                    "value": "1Aixiu9m3PSMTdekw2xIHWY4FHPDbQc4QQgTz82pDvGI",
+                    "mode": "list",
+                    "cachedResultName": "LinkdIn spreadsheet",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Aixiu9m3PSMTdekw2xIHWY4FHPDbQc4QQgTz82pDvGI/edit?usp=drivesdk"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "gid=0",
+                    "mode": "list",
+                    "cachedResultName": "Sheet1",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Aixiu9m3PSMTdekw2xIHWY4FHPDbQc4QQgTz82pDvGI/edit#gid=0"
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.7,
+            "position": [
+                208,
+                0
+            ],
+            "id": "cfb2589f-06f2-407a-be6a-b19e48c1a75b",
+            "name": "Get row(s) in sheet",
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "UJf9aWGB60Qn5nwd",
+                    "name": "Google Sheets account 2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "const results = [];\nconst today = new Date();\n\nfor (const item of items) {\n  const json = { ...item.json };\n\n  const daysRemaining = parseInt(json.Days, 10);\n  const frequency = parseInt(json.Frequency, 10) || 1;\n  const lastSentStr = json.Last_Sent;\n\n  let shouldSend = false;\n\n  // Stop if no days left\n  if (isNaN(daysRemaining) || daysRemaining <= 0) {\n    continue;\n  }\n\n  if (!lastSentStr) {\n    // Never sent before\n    shouldSend = true;\n  } else {\n    const lastSentDate = new Date(lastSentStr);\n\n    if (!isNaN(lastSentDate.getTime())) {\n      const diffTime = today - lastSentDate;\n      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));\n\n      if (diffDays >= frequency) {\n        shouldSend = true;\n      }\n    }\n  }\n\n  if (shouldSend) {\n    // Google Sheets row index (1-based + header)\n    json.rowIndex = item.index + 2;\n    results.push({ json });\n  }\n}\n\nreturn results;\n"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                416,
+                0
+            ],
+            "id": "cfcd8783-6046-4124-bf22-c746fa0bd32c",
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "authentication": "predefinedCredentialType",
+                "nodeCredentialType": "groqApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Create a professional LinkedIn post about: {{ $('Code in JavaScript').item.json.Idea }}\"\n    }\n  ]\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                624,
+                0
+            ],
+            "id": "2cfdf95f-71be-4014-a710-c7c231efd498",
+            "name": "Generate Text",
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "uGQcD4ZZ3gIPiYPc",
+                    "name": "Header Auth account 2"
+                },
+                "groqApi": {
+                    "id": "YoXEfLD1jPiFrhwP",
+                    "name": "Groq account 3"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.stability.ai/v1/generation/stable-diffusion-xl-1024-v1-0/text-to-image",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "Bearer sk-MQhbMBd974HyfrXPph0KBeZgrx1GnxNHXLdawXKmjmTlfdxb"
+                        },
+                        {
+                            "name": "Accept",
+                            "value": "image/png"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"text_prompts\": [\n    {\n      \"text\": \"{{ $('Create Image Prompt').item.json.choices[0].message.content }}\",\n      \"weight\": 1\n    }\n  ],\n  \"cfg_scale\": 7,\n  \"height\": 1024,\n  \"width\": 1024,\n  \"samples\": 1,\n  \"steps\": 30\n}",
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file",
+                            "outputPropertyName": "image_data"
+                        }
+                    }
+                }
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                768,
+                96
+            ],
+            "id": "56825c61-8ba4-477f-9de8-a93d1f9ee4ac",
+            "name": "Generate Image"
+        },
+        {
+            "parameters": {
+                "url": "https://api.voicerss.org/",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "key",
+                            "value": "61512d6396ef4935a8524779d504a380"
+                        },
+                        {
+                            "name": "hl",
+                            "value": "en-in"
+                        },
+                        {
+                            "name": "c",
+                            "value": "MP3"
+                        },
+                        {
+                            "name": "src",
+                            "value": "={{ $('Generate Text').item.json.choices[0].message.content.slice(0, 900) }}"
+                        }
+                    ]
+                },
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file",
+                            "outputPropertyName": "audio_data"
+                        }
+                    }
+                }
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                1104,
+                176
+            ],
+            "id": "9dfcf648-1788-4976-a49c-2d91af8e95d9",
+            "name": "Generate Audio"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "authentication": "predefinedCredentialType",
+                "nodeCredentialType": "groqApi",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an expert Prompt Engineer for FLUX.1 AI.\\n\\nYour Goal: Create a prompt for a professional, high-quality LinkedIn header image based on the text provided.\\n\\nCRITICAL RULES:\\n1. STYLE: Choose either 'High-quality 3D isometric render on a clean background' OR 'Modern flat vector illustration'.\\n2. SUBJECT: Focus on OBJECTS (e.g., a certificate with a gold seal, a trophy, a laptop with a chart, a checklist).\\n3. AVOID: Do not describe realistic human faces (they often look distorted). Do not describe complex text.\\n4. LIGHTING: Soft studio lighting, 4k resolution, cinematic composition.\\n\\nOutput ONLY the prompt text.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"Here is the content: \" + $('Generate Text').item.json.choices[0].message.content) }}\n    }\n  ]\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                736,
+                -288
+            ],
+            "id": "75bcfd22-1597-4d80-8151-f486f7152cf8",
+            "name": "Create Image Prompt",
+            "credentials": {
+                "groqApi": {
+                    "id": "YoXEfLD1jPiFrhwP",
+                    "name": "Groq account 3"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.creatomate.com/v1/renders",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"source\": {\n    \"output_format\": \"mp4\",\n    \"width\": 1080,\n    \"height\": 1080,\n    \"elements\": [\n      {\n        \"type\": \"image\",\n        \"track\": 1,\n        \"source\": \"{{ $('Upload Image').item.json.link }}\",\n        \"duration\": null\n      },\n      {\n        \"type\": \"audio\",\n        \"track\": 2,\n        \"source\": \"{{ $('Upload Audio').item.json.link }}\"\n      }\n    ]\n  }\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                1344,
+                -160
+            ],
+            "id": "b094ee72-84a3-4624-b71c-27a207d17166",
+            "name": "Generate video",
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "ydJ1OwevZVmojx7g",
+                    "name": "Header Auth account 5"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "update",
+                "documentId": {
+                    "__rl": true,
+                    "value": "1Aixiu9m3PSMTdekw2xIHWY4FHPDbQc4QQgTz82pDvGI",
+                    "mode": "list",
+                    "cachedResultName": "LinkdIn spreadsheet",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Aixiu9m3PSMTdekw2xIHWY4FHPDbQc4QQgTz82pDvGI/edit?usp=drivesdk"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "gid=0",
+                    "mode": "list",
+                    "cachedResultName": "Sheet1",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Aixiu9m3PSMTdekw2xIHWY4FHPDbQc4QQgTz82pDvGI/edit#gid=0"
+                },
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "Idea": "={{ $('Code in JavaScript').item.json.Idea }}",
+                        "Days": "={{ $('Code in JavaScript').item.json.Days - 1 }}",
+                        "Last_Sent": "={{ $now.toISODate() }}"
+                    },
+                    "matchingColumns": [
+                        "Idea"
+                    ],
+                    "schema": [
+                        {
+                            "id": "Gmail",
+                            "displayName": "Gmail",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true,
+                            "removed": true
+                        },
+                        {
+                            "id": "Idea",
+                            "displayName": "Idea",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true,
+                            "removed": false
+                        },
+                        {
+                            "id": "Days",
+                            "displayName": "Days",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Frequency",
+                            "displayName": "Frequency",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true,
+                            "removed": true
+                        },
+                        {
+                            "id": "Last_Sent",
+                            "displayName": "Last_Sent",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "row_number",
+                            "displayName": "row_number",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "number",
+                            "canBeUsedToMatch": true,
+                            "readOnly": true,
+                            "removed": true
+                        }
+                    ],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.7,
+            "position": [
+                1776,
+                -160
+            ],
+            "id": "d4badde8-50f6-4a6d-ade1-5b44f706e823",
+            "name": "Update row in sheet",
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "UJf9aWGB60Qn5nwd",
+                    "name": "Google Sheets account 2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "sendTo": "={{ $('Code in JavaScript').item.json.Gmail }}",
+                "subject": "=Daily LinkedIn Idea: {{ $('Code in JavaScript').item.json.Idea }}",
+                "message": "=Here is your generated post:\n\n{{ $('Generate Text').item.json.choices[0].message.content }}",
+                "options": {
+                    "attachmentsUi": {
+                        "attachmentsBinary": [
+                            {
+                                "property": "image_data"
+                            },
+                            {
+                                "property": "audio_data"
+                            }
+                        ]
+                    }
+                }
+            },
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 2.1,
+            "position": [
+                1568,
+                -176
+            ],
+            "id": "f1a6be20-4f18-4d06-a18b-76cd5b3be5ec",
+            "name": "Send a message",
+            "webhookId": "a50dfe66-ad08-41ad-9c9d-2b38d3ee05a2",
+            "credentials": {
+                "gmailOAuth2": {
+                    "id": "1ACszW0bcSeAxd0e",
+                    "name": "Gmail account 2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "amount": 10
+            },
+            "id": "d81dd56f-cc00-4d1a-b6bd-dccfc4872d3b",
+            "name": "Wait 10s",
+            "type": "n8n-nodes-base.wait",
+            "typeVersion": 1.1,
+            "position": [
+                1344,
+                208
+            ],
+            "webhookId": "1b66936d-b4a3-4bd0-ab88-da11f0cf067f"
+        },
+        {
+            "parameters": {
+                "url": "=https://api.creatomate.com/v1/renders/{{ $('Generate video').item.json.id }}",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "options": {}
+            },
+            "id": "d9895c5e-5ff4-49d6-a131-e4fbeed432d7",
+            "name": "Check Status",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                1568,
+                208
+            ],
+            "credentials": {
+                "httpHeaderAuth": {
+                    "id": "ydJ1OwevZVmojx7g",
+                    "name": "Header Auth account 5"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "caseSensitive": true,
+                        "leftValue": "",
+                        "typeValidation": "strict",
+                        "version": 3
+                    },
+                    "conditions": [
+                        {
+                            "id": "status-check",
+                            "leftValue": "={{ $json.status }}",
+                            "rightValue": "succeeded",
+                            "operator": {
+                                "type": "string",
+                                "operation": "equals",
+                                "name": "filter.operator.equals"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                },
+                "options": {}
+            },
+            "id": "5e2eb9e5-8872-4bb8-8b7a-fa3214e8d807",
+            "name": "Is Ready?",
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                1792,
+                208
+            ]
+        },
+        {
+            "parameters": {
+                "url": "={{ $json.url }}",
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file",
+                            "outputPropertyName": "video_data"
+                        }
+                    }
+                }
+            },
+            "id": "126fed39-2042-4eae-a7e7-95ce9043d2a2",
+            "name": "Download Final Video",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                2064,
+                176
+            ]
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://file.io/",
+                "sendBody": true,
+                "contentType": "multipart-form-data",
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "name": "file",
+                            "value": "File"
+                        }
+                    ]
+                },
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file",
+                            "outputPropertyName": "image_data"
+                        }
+                    }
+                }
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                1008,
+                -320
+            ],
+            "id": "dfd18cd5-67ff-45b6-ba6e-7126525b5dec",
+            "name": "Upload Image"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://file.io/",
+                "sendBody": true,
+                "contentType": "multipart-form-data",
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "name": "file",
+                            "value": "File"
+                        }
+                    ]
+                },
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file",
+                            "outputPropertyName": "audio_data"
+                        }
+                    }
+                }
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                976,
+                -48
+            ],
+            "id": "f2dfd94b-a85f-422e-9035-04a729881d83",
+            "name": "Upload Audio"
+        }
+    ],
+    "connections": {
+        "Schedule Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Get row(s) in sheet",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get row(s) in sheet": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Code in JavaScript": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Text",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Text": {
+            "main": [
+                [
+                    {
+                        "node": "Create Image Prompt",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Image": {
+            "main": [
+                [
+                    {
+                        "node": "Upload Image",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate Audio": {
+            "main": [
+                [
+                    {
+                        "node": "Generate video",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Create Image Prompt": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Image",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Generate video": {
+            "main": [
+                [
+                    {
+                        "node": "Wait 10s",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Send a message": {
+            "main": [
+                [
+                    {
+                        "node": "Update row in sheet",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Wait 10s": {
+            "main": [
+                [
+                    {
+                        "node": "Check Status",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Check Status": {
+            "main": [
+                [
+                    {
+                        "node": "Is Ready?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Is Ready?": {
+            "main": [
+                [
+                    {
+                        "node": "Download Final Video",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Wait 10s",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Upload Image": {
+            "main": [
+                [
+                    {
+                        "node": "Upload Audio",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Upload Audio": {
+            "main": [
+                [
+                    {
+                        "node": "Generate Audio",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "pinData": {},
+    "meta": {
+        "templateCredsSetupCompleted": true,
+        "instanceId": "40b59af6efb78589e920f796dd0614b3d09857775ffdde0e27f9ec7a528b5d15"
+    }
+}

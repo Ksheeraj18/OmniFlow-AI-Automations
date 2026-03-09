@@ -1,0 +1,424 @@
+{
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "triggerAtHour": 13
+                        }
+                    ]
+                }
+            },
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.2,
+            "position": [
+                112,
+                -128
+            ],
+            "id": "73270a40-4673-46ec-bd85-80c4c5cd147d",
+            "name": "Schedule Trigger"
+        },
+        {
+            "parameters": {
+                "documentId": {
+                    "__rl": true,
+                    "value": "1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4",
+                    "mode": "list",
+                    "cachedResultName": "Blog Automation",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4/edit?usp=drivesdk"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "Blog",
+                    "mode": "name"
+                },
+                "filtersUI": {
+                    "values": [
+                        {
+                            "lookupColumn": "Status",
+                            "lookupValue": "Pending"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.7,
+            "position": [
+                368,
+                112
+            ],
+            "id": "af4ef022-ac35-4e33-81da-97319c2d28b7",
+            "name": "Get row(s) in sheet",
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "UJf9aWGB60Qn5nwd",
+                    "name": "Google Sheets account 2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "Bearer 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"
+                        },
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Write a professional blog post formatted in HTML (use <h2> and <p> tags) about: {{ $json.Topic }}\"\n    }\n  ]\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                528,
+                -144
+            ],
+            "id": "8f5e77cc-c0a8-4e80-bae2-0068fc7e1e8b",
+            "name": "HTTP Request"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "Bearer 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"
+                        },
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Write a short, catchy email subject line for a blog post about: {{ $('Get row(s) in sheet').item.json.Topic }}. Return ONLY the subject text. No quotes.\"\n    }\n  ]\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                704,
+                96
+            ],
+            "id": "667e2367-41e2-4246-a084-20c6e36b7d39",
+            "name": "Subject Generator"
+        },
+        {
+            "parameters": {
+                "sendTo": "ksheeraj@oibre.com",
+                "subject": "={{ $json.choices[0].message.content }}",
+                "message": "={{ $('HTTP Request').item.json.choices[0].message.content }}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 2.1,
+            "position": [
+                880,
+                -144
+            ],
+            "id": "e17365b1-f29a-440b-9555-d62bc0b1a118",
+            "name": "Send a message",
+            "webhookId": "0687e3bc-d135-4b4e-964f-82bb5634214b",
+            "credentials": {
+                "gmailOAuth2": {
+                    "id": "1ACszW0bcSeAxd0e",
+                    "name": "Gmail account 2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "update",
+                "documentId": {
+                    "__rl": true,
+                    "value": "1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4",
+                    "mode": "list",
+                    "cachedResultName": "Blog Automation",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4/edit?usp=drivesdk"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "gid=0",
+                    "mode": "list",
+                    "cachedResultName": "Blog",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4/edit#gid=0"
+                },
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "Topic": "={{ $('Get row(s) in sheet').item.json.Topic }}",
+                        "Status": "Published"
+                    },
+                    "matchingColumns": [
+                        "Topic"
+                    ],
+                    "schema": [
+                        {
+                            "id": "Topic",
+                            "displayName": "Topic",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true,
+                            "removed": false
+                        },
+                        {
+                            "id": "Status",
+                            "displayName": "Status",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Date",
+                            "displayName": "Date",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true,
+                            "removed": true
+                        },
+                        {
+                            "id": "row_number",
+                            "displayName": "row_number",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "number",
+                            "canBeUsedToMatch": true,
+                            "readOnly": true,
+                            "removed": true
+                        }
+                    ],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.7,
+            "position": [
+                1072,
+                96
+            ],
+            "id": "7fc37c81-3088-4171-848a-ced6c801ef25",
+            "name": "Update row in sheet",
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "UJf9aWGB60Qn5nwd",
+                    "name": "Google Sheets account 2"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "Bearer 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"
+                        },
+                        {
+                            "name": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Generate ONE unique, interesting blog topic related to: '{{ $('Get row(s) in sheet').item.json.Topic }}'. Return ONLY the topic title. No quotes. No introductory text.\"\n    }\n  ]\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                1264,
+                -144
+            ],
+            "id": "70588c35-1586-41f0-9e79-381224cb2c27",
+            "name": "idea generator"
+        },
+        {
+            "parameters": {
+                "operation": "append",
+                "documentId": {
+                    "__rl": true,
+                    "value": "1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4",
+                    "mode": "list",
+                    "cachedResultName": "Blog Automation",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4/edit?usp=drivesdk"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "gid=0",
+                    "mode": "list",
+                    "cachedResultName": "Blog",
+                    "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1gG-1NfZoSlL4AVf0LyTPIGV33byh3UEmxBGz6sqThU4/edit#gid=0"
+                },
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "Topic": "={{ $json.choices[0].message.content }}",
+                        "Status": "Pending"
+                    },
+                    "matchingColumns": [],
+                    "schema": [
+                        {
+                            "id": "Topic",
+                            "displayName": "Topic",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Status",
+                            "displayName": "Status",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true
+                        },
+                        {
+                            "id": "Date",
+                            "displayName": "Date",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "type": "string",
+                            "canBeUsedToMatch": true,
+                            "removed": true
+                        }
+                    ],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.7,
+            "position": [
+                1456,
+                80
+            ],
+            "id": "686ac15b-60e4-424f-8372-619b513f6b51",
+            "name": "Append row in sheet",
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "UJf9aWGB60Qn5nwd",
+                    "name": "Google Sheets account 2"
+                }
+            }
+        }
+    ],
+    "connections": {
+        "Schedule Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Get row(s) in sheet",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get row(s) in sheet": {
+            "main": [
+                [
+                    {
+                        "node": "HTTP Request",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "HTTP Request": {
+            "main": [
+                [
+                    {
+                        "node": "Subject Generator",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Subject Generator": {
+            "main": [
+                [
+                    {
+                        "node": "Send a message",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Send a message": {
+            "main": [
+                [
+                    {
+                        "node": "Update row in sheet",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Update row in sheet": {
+            "main": [
+                [
+                    {
+                        "node": "idea generator",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "idea generator": {
+            "main": [
+                [
+                    {
+                        "node": "Append row in sheet",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "pinData": {},
+    "meta": {
+        "templateCredsSetupCompleted": true,
+        "instanceId": "40b59af6efb78589e920f796dd0614b3d09857775ffdde0e27f9ec7a528b5d15"
+    }
+}
